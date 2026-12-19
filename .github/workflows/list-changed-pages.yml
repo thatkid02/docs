@@ -11,26 +11,29 @@ jobs:
     steps:
       
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
 
       - name: Get list of changed files
         id: files
-        uses: Ana06/get-changed-files@v1.2 # it's a fork of jitterbit/get-changed-files@v1 which works better with pull requests
+        uses: Ana06/get-changed-files@a2f6df8c195e713211f9f6258baafc445149355b # it's a fork of jitterbit/get-changed-files@v1 which works better with pull requests
       - name: List Vercel Deploy URLs
         id: links
+        env:
+          CHANGED_FILES: ${{ steps.files.outputs.all }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         # Note that this uses `%0A` instead of `\n` because of https://github.com/peter-evans/create-or-update-comment#setting-the-comment-body-from-a-file which I could not get to work here - but this brute force method does.
         run: |
           body="This PR changes the following pages (Vercel Preview Deploy links):%0A%0A"
           no_changed_pages="%0A- This PR does not change any pages the [GH Actions workflow](https://github.com/prisma/docs/blob/main/.github/workflows/list-changed-pages.yml) could detect."
           vercelLinks="Changed Vercel links"
           body="$body%0A%0A$vercelLinks"
-          for changed_file in ${{ steps.files.outputs.all }}; do
+          for changed_file in $CHANGED_FILES; do
             if [[ $changed_file == content/* ]]
             then
               no_changed_pages=""
 
               cleaned_file=$(echo "$changed_file" | sed -E 's:content/:/:g' | sed -E 's:/index.mdx::g' | sed -e 's/.mdx//g' | sed -E 's:/[0-9]+-:/:g' )
-              branch_name=$(echo "${{github.event.pull_request.head.ref}}" |  sed -e 's/\//-/g')
+              branch_name=$(printf '%s' "$HEAD_REF" | sed -e 's/\//-/g')
               # TODO special case for images and similar non .mdx files
 
               # Output inside the action
@@ -47,7 +50,7 @@ jobs:
           echo "::set-output name=body::$body"
 
       - name: Find existing comment (links)
-        uses: peter-evans/find-comment@v1
+        uses: peter-evans/find-comment@d2dae40ed151c634e4189471272b57e76ec19ba8 # v1
         id: fc
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -56,14 +59,14 @@ jobs:
 
       - name: Create comment (links)
         if: steps.fc.outputs.comment-id == ''
-        uses: peter-evans/create-or-update-comment@v1
+        uses: peter-evans/create-or-update-comment@a35cf36e5301d70b76f316e867e7788a55a31dae # v1
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body: ${{ steps.links.outputs.body }}
 
       - name: Update comment (links)
         if: steps.fc.outputs.comment-id != ''
-        uses: peter-evans/create-or-update-comment@v1
+        uses: peter-evans/create-or-update-comment@a35cf36e5301d70b76f316e867e7788a55a31dae # v1
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
           body: ${{ steps.links.outputs.body }}
@@ -78,7 +81,7 @@ jobs:
           bash .github/workflows/scripts/generate-redirects.sh
       
       - name: Find existing comment (redirects)
-        uses: peter-evans/find-comment@v1
+        uses: peter-evans/find-comment@d2dae40ed151c634e4189471272b57e76ec19ba8 # v1
         id: fc2
         with:
           issue-number: ${{ github.event.pull_request.number }}
@@ -87,14 +90,14 @@ jobs:
 
       - name: Create comment (redirects)
         if: steps.fc2.outputs.comment-id == ''
-        uses: peter-evans/create-or-update-comment@v1
+        uses: peter-evans/create-or-update-comment@a35cf36e5301d70b76f316e867e7788a55a31dae # v1
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body: ${{ steps.redirects.outputs.body }}
 
       - name: Update comment (redirects)
         if: steps.fc2.outputs.comment-id != ''
-        uses: peter-evans/create-or-update-comment@v1
+        uses: peter-evans/create-or-update-comment@a35cf36e5301d70b76f316e867e7788a55a31dae # v1
         with:
           comment-id: ${{ steps.fc2.outputs.comment-id }}
           body: ${{ steps.redirects.outputs.body }}
